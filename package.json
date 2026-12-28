@@ -1,0 +1,11 @@
+{
+  "name": "cron-explain-studio",
+  "version": "1.0.0",
+  "description": "Human-readable Cron expression debugger, validator, and next-10-runs simulator (Local & UTC).",
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
+  "author": "sandrosyahmed",
+  "license": "MIT"
+}
