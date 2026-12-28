@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cron Explain Studio</title>
+    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; }
+      body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0d1117; color: #e6edf3; }
+      .wrap { max-width: 920px; margin: 0 auto; padding: 36px 20px; }
+      h1 { margin: 0; font-size: 28px; }
+      p.sub { color: #8b949e; margin: 6px 0 24px; font-size: 14px; }
+      .card { background: #161b22; border: 1px solid #21262d; border-radius: 12px; padding: 20px; margin-bottom: 18px; }
+      input.cron {
+        width: 100%; background: #0d1117; color: #58a6ff; border: 1px solid #30363d;
+        border-radius: 10px; padding: 14px 16px; font-size: 22px; font-family: ui-monospace, monospace; letter-spacing: 2px;
+      }
+      .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+      button.preset {
+        background: #0d1117; color: #c9d1d9; border: 1px solid #30363d;
+        border-radius: 999px; padding: 6px 12px; font-size: 12px; cursor: pointer;
+      }
+      button.preset:hover { border-color: #58a6ff; color: #fff; }
+      .summary { font-size: 18px; font-weight: 600; color: #3fb950; margin: 0; }
+      .error { color: #f85149; font-size: 14px; margin: 0; }
+      table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+      th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid #21262d; }
+      th { color: #8b949e; font-weight: 500; }
+      td.mono { font-family: ui-monospace, monospace; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1>Cron Explain Studio</h1>
+      <p class="sub">Validate 5-field cron schedules, read plain-English explanations, and simulate the next 10 runs in UTC &amp; local time.</p>
+
+      <div class="card">
+        <input id="cronInput" class="cron" value="0 9 * * 1-5" aria-label="Cron expression" />
+        <div class="presets">
+          <button class="preset" data-expr="*/5 * * * *">Every 5 min</button>
+          <button class="preset" data-expr="0 * * * *">Hourly</button>
+          <button class="preset" data-expr="0 9 * * 1-5">Weekdays 09:00</button>
+          <button class="preset" data-expr="0 2 * * *">Daily Backup 02:00</button>
+          <button class="preset" data-expr="0 0 1 * *">Monthly 1st 00:00</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <p id="summary" class="summary"></p>
+        <p id="error" class="error"></p>
+      </div>
+
+      <div class="card">
+        <strong style="font-size: 14px;">Next 10 Scheduled Runs</strong>
+        <table>
+          <thead>
+            <tr><th>#</th><th>UTC</th><th>Your Local Time</th></tr>
+          </thead>
+          <tbody id="runsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <script type="module">
+      import { explainCron, getNextRuns } from "./src/cron.mjs";
+      const input = document.getElementById("cronInput");
+      const summary = document.getElementById("summary");
+      const error = document.getElementById("error");
+      const runsBody = document.getElementById("runsBody");
+
+      function update() {
+        try {
+          summary.textContent = explainCron(input.value);
+          error.textContent = "";
+          const runs = getNextRuns(input.value, 10, new Date());
+          runsBody.innerHTML = runs
+            .map((d, i) => `<tr><td>${i + 1}</td><td class="mono">${d.toISOString().replace("T", " ").slice(0, 16)} UTC</td><td>${d.toLocaleString()}</td></tr>`)
+            .join("");
+        } catch (err) {
+          summary.textContent = "";
+          error.textContent = err.message;
+          runsBody.innerHTML = "";
+        }
+      }
+
+      input.addEventListener("input", update);
+      document.querySelectorAll("button.preset").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          input.value = btn.dataset.expr;
+          update();
+        });
+      });
+      update();
+    </script>
+  </body>
+</html>
